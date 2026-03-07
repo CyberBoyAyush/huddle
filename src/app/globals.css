@@ -1,26 +1,136 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Notion-inspired color palette */
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f7f6f3;
+  --color-surface-tertiary: #f0efeb;
+  --color-surface-hover: #efefee;
+  --color-surface-active: #e8e7e4;
+  --color-surface-overlay: rgba(0, 0, 0, 0.03);
+
+  --color-border: #e5e5e3;
+  --color-border-strong: #d4d4d2;
+
+  --color-text-primary: #37352f;
+  --color-text-secondary: #787774;
+  --color-text-tertiary: #9b9a97;
+  --color-text-inverse: #ffffff;
+
+  --color-accent: #2383e2;
+  --color-accent-hover: #1b6ec2;
+  --color-accent-light: #e8f0fe;
+
+  --color-success: #0f7b6c;
+  --color-success-light: #e6f5f0;
+
+  --color-danger: #eb5757;
+  --color-danger-hover: #d44040;
+  --color-danger-light: #fce8e8;
+
+  --color-warning: #d9730d;
+  --color-warning-light: #fdf0e3;
+
+  /* Video call specific */
+  --color-video-bg: #1a1a1a;
+  --color-video-overlay: rgba(0, 0, 0, 0.5);
+  --color-controls-bg: rgba(255, 255, 255, 0.95);
+  --color-controls-bg-dark: rgba(32, 32, 32, 0.9);
+
+  /* Typography */
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), "Fira Code", monospace;
+
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* Shadows — subtle, Notion-like */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-controls:
+    0 2px 16px rgba(0, 0, 0, 0.12), 0 0 1px rgba(0, 0, 0, 0.08);
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* Animation */
+  --animate-fade-in: fade-in 0.2s var(--ease-out);
+  --animate-slide-up: slide-up 0.3s var(--ease-out);
+  --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Base styles */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ensure video elements fill their containers */
+video {
+  object-fit: cover;
+}
+
+/* Remove default focus ring, add custom one */
+*:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Scrollbar styling — subtle, Notion-like */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-strong);
 }
