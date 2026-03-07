@@ -6,12 +6,9 @@
 
 "use client";
 
-import { Users } from "lucide-react";
+import { LogIn, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 export function JoinHuddle() {
   const router = useRouter();
@@ -83,22 +80,23 @@ export function JoinHuddle() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-border bg-surface p-8 shadow-xs transition-shadow hover:shadow-sm">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-success-light">
-        <Users className="h-6 w-6 text-success" />
-      </div>
+    <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-7 shadow-card transition-all duration-200 hover:shadow-card-hover sm:p-8">
+      <div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-tertiary">
+          <Users className="h-5 w-5 text-text-secondary" />
+        </div>
 
-      <div className="text-center">
-        <h2 className="text-lg font-semibold text-text-primary">
+        <h2 className="mt-5 text-lg font-semibold text-text-primary">
           Join a Huddle
         </h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          Enter the code shared with you to join
+        <p className="mt-1.5 text-[13px] leading-relaxed text-text-tertiary">
+          Enter the three-word code shared with you to join an existing room.
         </p>
       </div>
 
-      <div className="flex w-full flex-col gap-3">
-        <Input
+      <div className="mt-7 flex flex-col gap-3">
+        <input
+          type="text"
           placeholder="e.g. brave-coral-falcon"
           value={code}
           onChange={(e) => {
@@ -106,19 +104,30 @@ export function JoinHuddle() {
             setError(null);
           }}
           onKeyDown={handleKeyDown}
-          error={error ?? undefined}
-          className="text-center font-mono tracking-wide"
+          className="w-full rounded-xl border border-border bg-surface-secondary px-4 py-3 text-center font-mono text-sm tracking-wide text-text-primary placeholder:text-text-tertiary/60 transition-colors duration-150 hover:border-border-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/10"
         />
 
-        <Button
+        <button
+          type="button"
           onClick={handleJoin}
-          isLoading={isJoining}
-          size="lg"
-          variant="ghost"
-          className="w-full border border-border"
+          disabled={isJoining}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-semibold text-text-primary transition-all duration-150 hover:bg-surface-hover active:bg-surface-active disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Join Room
-        </Button>
+          {isJoining ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-text-primary border-t-transparent" />
+          ) : (
+            <>
+              <LogIn className="h-4 w-4" />
+              Join Room
+            </>
+          )}
+        </button>
+
+        {error && (
+          <p className="text-center text-xs text-danger animate-fade-in">
+            {error}
+          </p>
+        )}
       </div>
     </div>
   );

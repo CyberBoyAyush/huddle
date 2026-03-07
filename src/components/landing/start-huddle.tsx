@@ -1,16 +1,14 @@
 /**
  * "Start a Huddle" card component for the landing page.
  * Creates a new huddle room via API and redirects to the room page.
- * Shows a loading state while the room is being created.
+ * Primary action card with dark styling.
  */
 
 "use client";
 
-import { Video } from "lucide-react";
+import { ArrowRight, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-import { Button } from "@/components/ui/button";
 
 export function StartHuddle() {
   const router = useRouter();
@@ -34,7 +32,6 @@ export function StartHuddle() {
         role: string;
       };
 
-      // Store peer info in sessionStorage for the room page
       sessionStorage.setItem(
         `huddle:${data.code}`,
         JSON.stringify({ peerId: data.peerId, role: data.role }),
@@ -48,30 +45,44 @@ export function StartHuddle() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-border bg-surface p-8 shadow-xs transition-shadow hover:shadow-sm">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-light">
-        <Video className="h-6 w-6 text-accent" />
-      </div>
+    <div className="group flex flex-col justify-between rounded-2xl bg-text-primary p-7 shadow-md transition-all duration-200 hover:shadow-lg sm:p-8">
+      <div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
+          <Video className="h-5 w-5 text-white/80" />
+        </div>
 
-      <div className="text-center">
-        <h2 className="text-lg font-semibold text-text-primary">
+        <h2 className="mt-5 text-lg font-semibold text-white">
           Start a Huddle
         </h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          Create a new room and invite someone to join
+        <p className="mt-1.5 text-[13px] leading-relaxed text-white/45">
+          Create a new room and share the code with someone to start a
+          peer-to-peer video call instantly.
         </p>
       </div>
 
-      <Button
-        onClick={handleCreate}
-        isLoading={isCreating}
-        size="lg"
-        className="w-full"
-      >
-        Create Room
-      </Button>
+      <div className="mt-7">
+        <button
+          type="button"
+          onClick={handleCreate}
+          disabled={isCreating}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-text-primary transition-all duration-150 hover:bg-white/90 active:bg-white/80 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isCreating ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-text-primary border-t-transparent" />
+          ) : (
+            <>
+              Create Room
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </>
+          )}
+        </button>
 
-      {error && <p className="text-xs text-danger animate-fade-in">{error}</p>}
+        {error && (
+          <p className="mt-3 text-center text-xs text-danger-light animate-fade-in">
+            {error}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
