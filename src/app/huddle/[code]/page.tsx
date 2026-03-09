@@ -37,9 +37,18 @@ function useSessionInfo(code: string) {
       const stored = sessionStorage.getItem(`huddle:${code}`);
 
       try {
-        const storedPeerId = stored
-          ? ((JSON.parse(stored) as SessionInfo).peerId as PeerId)
-          : null;
+        let storedPeerId: PeerId | null = null;
+        if (stored) {
+          const parsed: unknown = JSON.parse(stored);
+          if (
+            typeof parsed === "object" &&
+            parsed !== null &&
+            "peerId" in parsed &&
+            typeof (parsed as Record<string, unknown>).peerId === "string"
+          ) {
+            storedPeerId = (parsed as SessionInfo).peerId as PeerId;
+          }
+        }
 
         const response = await fetch(`/api/huddles/${code}`, {
           method: "POST",
@@ -124,6 +133,8 @@ function HuddleRoom({ code, peerId }: { code: string; peerId: PeerId }) {
       ? "Peer"
       : undefined;
   const mainMirrored = isLocalPrimary;
+  // Mute local audio always; mute remote audio on video element when AudioContext handles it
+  const mainAudioMuted = isLocalPrimary || huddle.isAudioBoostActive;
 
   const previewStream = isLocalPrimary
     ? huddle.remoteStream
@@ -134,6 +145,7 @@ function HuddleRoom({ code, peerId }: { code: string; peerId: PeerId }) {
       : undefined
     : "You";
   const previewMirrored = !isLocalPrimary;
+  const previewAudioMuted = !isLocalPrimary || huddle.isAudioBoostActive;
   const previewVideoMuted = isLocalPrimary
     ? !huddle.remoteMediaState.video
     : huddle.isVideoMuted;
@@ -143,12 +155,13 @@ function HuddleRoom({ code, peerId }: { code: string; peerId: PeerId }) {
       {/* Header */}
       <HuddleHeader code={code} connectionState={huddle.connectionState} />
 
-      {/* Remote video (full screen) */}
+      {/* Main video (full screen) */}
       <VideoPlayer
         stream={mainStream}
         className="h-full w-full"
         label={mainLabel}
         mirrored={mainMirrored}
+        audioMuted={mainAudioMuted}
         isInteractive={!!huddle.localStream}
         onClick={handleSwapVideos}
       />
@@ -163,6 +176,7 @@ function HuddleRoom({ code, peerId }: { code: string; peerId: PeerId }) {
         <LocalPreview
           stream={previewStream}
           isVideoMuted={previewVideoMuted}
+          audioMuted={previewAudioMuted}
           mirrored={previewMirrored}
           label={previewLabel}
           onClick={handleSwapVideos}
@@ -199,6 +213,14 @@ function HuddleRoom({ code, peerId }: { code: string; peerId: PeerId }) {
         onToggleVideo={huddle.toggleVideo}
         onLeave={handleLeave}
         onCopyLink={huddle.copyInviteLink}
+        remoteGain={huddle.remoteGain}
+        onGainChange={huddle.setRemoteGain}
+        cameras={huddle.cameras}
+        microphones={huddle.microphones}
+        selectedCameraId={huddle.selectedCameraId}
+        selectedMicId={huddle.selectedMicId}
+        onSwitchCamera={huddle.switchCamera}
+        onSwitchMicrophone={huddle.switchMicrophone}
       />
     </div>
   );

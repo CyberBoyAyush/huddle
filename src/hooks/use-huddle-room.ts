@@ -1,7 +1,6 @@
 /**
- * Orchestrator hook that composes signaling, peer connection, and media hooks
- * into a single unified interface for a huddle room. This is the primary hook
- * consumed by the video room UI component.
+ * Orchestrator hook that composes signaling, peer connection, media,
+ * audio boost, and device selection hooks into a single unified interface.
  *
  * Offerer election is deterministic: only the existing peer receives
  * `peer-joined` and initiates the offer. The newly joined peer stays passive
@@ -22,9 +21,14 @@ import {
 } from "@/lib/signaling";
 import type { HuddleConnectionState, MediaState, PeerId } from "@/types";
 
+import { useAudioBoost } from "./use-audio-boost";
 import { useLocalMedia } from "./use-local-media";
 import { useMediaControls } from "./use-media-controls";
+import type { MediaDeviceItem } from "./use-media-devices";
+import { useMediaDevices } from "./use-media-devices";
 import { usePeerConnection } from "./use-peer-connection";
+
+export type { MediaDeviceItem } from "./use-media-devices";
 
 interface UseHuddleRoomConfig {
   huddleCode: string;
@@ -45,6 +49,17 @@ interface UseHuddleRoomReturn {
   readonly toggleVideo: () => void;
   readonly leaveHuddle: () => void;
   readonly copyInviteLink: () => Promise<boolean>;
+  // Audio boost
+  readonly remoteGain: number;
+  readonly setRemoteGain: (value: number) => void;
+  readonly isAudioBoostActive: boolean;
+  // Device selection
+  readonly cameras: ReadonlyArray<MediaDeviceItem>;
+  readonly microphones: ReadonlyArray<MediaDeviceItem>;
+  readonly selectedCameraId: string | null;
+  readonly selectedMicId: string | null;
+  readonly switchCamera: (deviceId: string) => Promise<void>;
+  readonly switchMicrophone: (deviceId: string) => Promise<void>;
 }
 
 export function useHuddleRoom(
@@ -90,6 +105,17 @@ export function useHuddleRoom(
       },
       [huddleCode, peerId],
     ),
+  });
+
+  // Audio boost for remote stream
+  const audioBoost = useAudioBoost(peerConnection.remoteStream);
+
+  // Device selection (mute state passed so new tracks preserve enabled/disabled)
+  const devices = useMediaDevices({
+    localStream: localMedia.localStream,
+    isAudioMuted: mediaControls.isAudioMuted,
+    isVideoMuted: mediaControls.isVideoMuted,
+    onTrackAcquired: peerConnection.replaceTrack,
   });
 
   /**
@@ -210,7 +236,6 @@ export function useHuddleRoom(
     if (hasLeftRef.current) return;
     hasLeftRef.current = true;
 
-    // Use keepalive fetch for reliable delivery on page unload
     sendLeave(huddleCode, peerId);
     pcRef.current.closeConnection();
     localMedia.release();
@@ -243,5 +268,16 @@ export function useHuddleRoom(
     toggleVideo: mediaControls.toggleVideo,
     leaveHuddle,
     copyInviteLink,
+    // Audio boost
+    remoteGain: audioBoost.gain,
+    setRemoteGain: audioBoost.setGain,
+    isAudioBoostActive: audioBoost.isActive,
+    // Device selection
+    cameras: devices.cameras,
+    microphones: devices.microphones,
+    selectedCameraId: devices.selectedCameraId,
+    selectedMicId: devices.selectedMicId,
+    switchCamera: devices.switchCamera,
+    switchMicrophone: devices.switchMicrophone,
   };
 }

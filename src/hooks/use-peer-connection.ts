@@ -42,6 +42,7 @@ interface UsePeerConnectionReturn {
     candidate: RTCIceCandidateInit,
   ) => Promise<void>;
   readonly closeConnection: () => void;
+  readonly replaceTrack: (newTrack: MediaStreamTrack) => Promise<void>;
 }
 
 export function usePeerConnection(
@@ -136,6 +137,7 @@ export function usePeerConnection(
     // Attach local tracks if available
     if (localStream) {
       attachLocalTracks(pc, localStream);
+      applyVideoSenderPreferences(pc);
     }
 
     return pc;
@@ -231,6 +233,23 @@ export function usePeerConnection(
     setConnectionState("idle");
   }, [clearDisconnectTimer]);
 
+  /** Replace a local track on the peer connection without renegotiation */
+  const replaceTrack = useCallback(async (newTrack: MediaStreamTrack) => {
+    const pc = pcRef.current;
+    if (!pc) return;
+
+    // Prefer sender with a matching track kind; fall back to transceiver lookup
+    // for cases where the sender's track was stopped/null
+    const sender =
+      pc.getSenders().find((s) => s.track?.kind === newTrack.kind) ??
+      pc.getTransceivers().find((t) => t.receiver.track?.kind === newTrack.kind)
+        ?.sender;
+
+    if (sender) {
+      await sender.replaceTrack(newTrack);
+    }
+  }, []);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -250,5 +269,26 @@ export function usePeerConnection(
     handleRemoteAnswer,
     handleRemoteIceCandidate,
     closeConnection,
+    replaceTrack,
   };
+}
+
+/**
+ * Apply degradationPreference to video senders.
+ * Tells the browser to reduce resolution before framerate for smoother video.
+ */
+function applyVideoSenderPreferences(pc: RTCPeerConnection): void {
+  for (const sender of pc.getSenders()) {
+    if (sender.track?.kind !== "video") continue;
+
+    try {
+      const params = sender.getParameters();
+      if (params.encodings?.length > 0) {
+        params.degradationPreference = "maintain-framerate";
+        sender.setParameters(params);
+      }
+    } catch {
+      // Some browsers may not support degradationPreference
+    }
+  }
 }

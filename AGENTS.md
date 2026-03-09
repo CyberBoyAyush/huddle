@@ -63,9 +63,10 @@ src/
 │   ├── generate-code.ts          # Dictionary word code generator
 │   ├── webrtc/                   # WebRTC helper utilities
 │   │   ├── peer-connection.ts    # Create/close/check RTCPeerConnection
-│   │   ├── media.ts              # getUserMedia, track management
+│   │   ├── media.ts              # getUserMedia, track management, device constraints
 │   │   ├── ice.ts                # ICE candidate buffering
 │   │   ├── sdp.ts                # Offer/answer creation
+│   │   ├── audio-boost.ts        # Web Audio API pipeline for remote volume boost
 │   │   └── index.ts
 │   ├── signaling/                # Client-side signaling transport
 │   │   ├── sse-client.ts         # Typed EventSource with reconnect backoff
@@ -83,7 +84,9 @@ src/
 ├── hooks/                        # React client hooks
 │   ├── use-local-media.ts        # getUserMedia acquisition + cleanup
 │   ├── use-media-controls.ts     # Audio/video mute toggle
-│   ├── use-peer-connection.ts    # RTCPeerConnection lifecycle
+│   ├── use-peer-connection.ts    # RTCPeerConnection lifecycle + replaceTrack
+│   ├── use-audio-boost.ts        # Remote audio volume boost via Web Audio API
+│   ├── use-media-devices.ts      # Device enumeration, switching, hot-plug detection
 │   └── use-huddle-room.ts        # Orchestrator combining all hooks
 │
 ├── components/                   # React UI components
@@ -176,3 +179,7 @@ pnpm format       # Biome auto-format
 - **Media fallback**: If camera is unavailable, falls back to audio-only automatically
 - **Leave/rejoin**: Peers can leave and rejoin; the connection is fully re-negotiated
 - **Session persistence**: Peer info stored in `sessionStorage` so page refreshes within the same tab preserve the session
+- **Audio boost**: Remote audio is routed through Web Audio API (GainNode + DynamicsCompressor) for volume amplification beyond 1.0x. When the audio boost pipeline is active, the `<video>` element is muted to prevent double audio — AudioContext is the sole audio path. Falls back to video element audio if AudioContext fails. Pipeline initializes lazily via `addtrack` listener since WebRTC tracks arrive after the `MediaStream` reference is set.
+- **Device switching**: Uses `RTCRtpSender.replaceTrack()` for seamless camera/mic switching without renegotiation. Device labels are only available after `getUserMedia` permission is granted. Hot-plug detection via `devicechange` event. Mute state is preserved across switches. Concurrent switches are guarded by an in-flight ref. Failed switches clean up acquired streams to prevent hardware leaks.
+- **Adaptive video quality**: `degradationPreference: 'maintain-framerate'` tells the browser to reduce resolution before framerate. `contentHint = 'motion'` on video tracks helps the encoder optimize for motion content.
+- **Deployment**: In-memory store + SSE requires long-running Node.js (Railway, Render, Fly.io, VPS). Does NOT work on Vercel serverless (function timeouts + no shared memory). Docker builds need `packages: []` in `pnpm-workspace.yaml`.

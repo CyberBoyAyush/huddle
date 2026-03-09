@@ -4,27 +4,57 @@
  * for attaching/detaching tracks to peer connections.
  */
 
-import {
-  AUDIO_ONLY_CONSTRAINTS,
-  DEFAULT_MEDIA_CONSTRAINTS,
-} from "@/constants/webrtc";
+import { DEFAULT_MEDIA_CONSTRAINTS } from "@/constants/webrtc";
 import { toAppError } from "@/lib/utils/errors";
 import { ok } from "@/lib/utils/result";
 import type { AppError, Result } from "@/types";
 
 /** Acquire local media (camera + microphone) with fallback to audio-only */
-export async function acquireLocalMedia(): Promise<
-  Result<MediaStream, AppError>
-> {
+export async function acquireLocalMedia(
+  audioDeviceId?: string,
+  videoDeviceId?: string,
+): Promise<Result<MediaStream, AppError>> {
+  const constraints = buildConstraints(audioDeviceId, videoDeviceId);
+
   // Try video + audio first
-  const videoResult = await tryGetUserMedia(DEFAULT_MEDIA_CONSTRAINTS);
-  if (videoResult.ok) return videoResult;
+  const videoResult = await tryGetUserMedia(constraints);
+  if (videoResult.ok) {
+    applyTrackHints(videoResult.value);
+    return videoResult;
+  }
 
   // Fall back to audio-only if camera is unavailable
-  const audioResult = await tryGetUserMedia(AUDIO_ONLY_CONSTRAINTS);
+  const audioOnlyConstraints = buildConstraints(audioDeviceId, undefined);
+  audioOnlyConstraints.video = false;
+  const audioResult = await tryGetUserMedia(audioOnlyConstraints);
   if (audioResult.ok) return audioResult;
 
   return audioResult;
+}
+
+/** Build media constraints with optional specific device IDs */
+function buildConstraints(
+  audioDeviceId?: string,
+  videoDeviceId?: string,
+): MediaStreamConstraints {
+  const audio: MediaTrackConstraints = {
+    ...(DEFAULT_MEDIA_CONSTRAINTS.audio as MediaTrackConstraints),
+    ...(audioDeviceId ? { deviceId: { exact: audioDeviceId } } : {}),
+  };
+  const video: MediaTrackConstraints = {
+    ...(DEFAULT_MEDIA_CONSTRAINTS.video as MediaTrackConstraints),
+    ...(videoDeviceId ? { deviceId: { exact: videoDeviceId } } : {}),
+  };
+  return { audio, video };
+}
+
+/** Set content hints on tracks to help the encoder optimize */
+function applyTrackHints(stream: MediaStream): void {
+  for (const track of stream.getVideoTracks()) {
+    if ("contentHint" in track) {
+      track.contentHint = "motion";
+    }
+  }
 }
 
 /** Attempt to acquire media with specific constraints */

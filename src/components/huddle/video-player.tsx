@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils/cn";
 
 interface VideoPlayerProps {
   stream: MediaStream | null;
-  muted?: boolean;
+  audioMuted?: boolean;
   mirrored?: boolean;
   className?: string;
   label?: string;
@@ -22,7 +22,7 @@ interface VideoPlayerProps {
 
 export function VideoPlayer({
   stream,
-  muted = false,
+  audioMuted = false,
   mirrored = false,
   className,
   label,
@@ -54,7 +54,7 @@ export function VideoPlayer({
         ref={videoRef}
         autoPlay
         playsInline
-        muted={muted}
+        muted={audioMuted}
         className={cn("h-full w-full object-cover", mirrored && "-scale-x-100")}
       />
 

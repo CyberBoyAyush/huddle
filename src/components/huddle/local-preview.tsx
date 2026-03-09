@@ -14,6 +14,7 @@ import { VideoPlayer } from "./video-player";
 interface LocalPreviewProps {
   stream: MediaStream | null;
   isVideoMuted: boolean;
+  audioMuted?: boolean;
   mirrored?: boolean;
   label?: string;
   onClick?: () => void;
@@ -24,6 +25,7 @@ interface LocalPreviewProps {
 export function LocalPreview({
   stream,
   isVideoMuted,
+  audioMuted = true,
   mirrored = true,
   label,
   onClick,
@@ -49,7 +51,7 @@ export function LocalPreview({
         ) : (
           <VideoPlayer
             stream={stream}
-            muted={mirrored}
+            audioMuted={audioMuted}
             mirrored={mirrored}
             label={label}
           />
@@ -82,7 +84,7 @@ export function LocalPreview({
       ) : (
         <VideoPlayer
           stream={stream}
-          muted={mirrored}
+          audioMuted={audioMuted}
           mirrored={mirrored}
           label={label}
         />

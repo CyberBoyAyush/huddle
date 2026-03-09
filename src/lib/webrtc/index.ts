@@ -3,6 +3,8 @@
  * Usage: import { createPeerConnection, acquireLocalMedia } from "@/lib/webrtc";
  */
 
+export type { AudioBoostPipeline } from "./audio-boost";
+export { createAudioBoostPipeline } from "./audio-boost";
 export type { IceCandidateBuffer } from "./ice";
 export {
   addIceCandidateSafe,
@@ -20,7 +22,6 @@ export {
   createPeerConnection,
   isPeerConnectionAlive,
 } from "./peer-connection";
-
 export {
   applyRemoteDescription,
   createAnswer,
