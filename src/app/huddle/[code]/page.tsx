@@ -24,6 +24,9 @@ interface SessionInfo {
   peerId: string;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 /** Read or create a stable peerId for this huddle in sessionStorage */
 function getOrCreatePeerId(code: string): PeerId {
   const stored = sessionStorage.getItem(`huddle:${code}`);
@@ -36,7 +39,8 @@ function getOrCreatePeerId(code: string): PeerId {
         "peerId" in parsed &&
         typeof (parsed as Record<string, unknown>).peerId === "string"
       ) {
-        return (parsed as SessionInfo).peerId as PeerId;
+        const id = (parsed as SessionInfo).peerId;
+        if (UUID_RE.test(id)) return id as PeerId;
       }
     } catch {
       // Corrupted storage — fall through to generate new id
