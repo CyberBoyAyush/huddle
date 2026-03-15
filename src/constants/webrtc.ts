@@ -4,10 +4,31 @@
  * and media constraints used throughout the WebRTC layer.
  */
 
-/** ICE servers for NAT traversal — Google's free STUN servers */
+/** ICE servers for NAT traversal — STUN for discovery, TURN as relay fallback */
 export const ICE_SERVERS: readonly RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:openrelay.metered.ca:80" },
+  {
+    urls: "turn:openrelay.metered.ca:80",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
+  {
+    urls: "turn:openrelay.metered.ca:443",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
+  {
+    urls: "turn:openrelay.metered.ca:443?transport=tcp",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
+  {
+    urls: "turns:openrelay.metered.ca:443?transport=tcp",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
 ] as const;
 
 /** Default RTCPeerConnection configuration */
