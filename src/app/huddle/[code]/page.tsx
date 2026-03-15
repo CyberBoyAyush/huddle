@@ -24,6 +24,30 @@ interface SessionInfo {
   peerId: string;
 }
 
+/** Read or create a stable peerId for this huddle in sessionStorage */
+function getOrCreatePeerId(code: string): PeerId {
+  const stored = sessionStorage.getItem(`huddle:${code}`);
+  if (stored) {
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "peerId" in parsed &&
+        typeof (parsed as Record<string, unknown>).peerId === "string"
+      ) {
+        return (parsed as SessionInfo).peerId as PeerId;
+      }
+    } catch {
+      // Corrupted storage — fall through to generate new id
+    }
+  }
+
+  const peerId = crypto.randomUUID() as PeerId;
+  sessionStorage.setItem(`huddle:${code}`, JSON.stringify({ peerId }));
+  return peerId;
+}
+
 /** Read stored session or attempt to join via API for link-based joins */
 function useSessionInfo(code: string) {
   const [session, setSession] = useState<{
@@ -33,28 +57,20 @@ function useSessionInfo(code: string) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function init() {
-      const stored = sessionStorage.getItem(`huddle:${code}`);
+    const controller = new AbortController();
 
+    async function init() {
       try {
-        let storedPeerId: PeerId | null = null;
-        if (stored) {
-          const parsed: unknown = JSON.parse(stored);
-          if (
-            typeof parsed === "object" &&
-            parsed !== null &&
-            "peerId" in parsed &&
-            typeof (parsed as Record<string, unknown>).peerId === "string"
-          ) {
-            storedPeerId = (parsed as SessionInfo).peerId as PeerId;
-          }
-        }
+        const peerId = getOrCreatePeerId(code);
 
         const response = await fetch(`/api/huddles/${code}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(storedPeerId ? { peerId: storedPeerId } : {}),
+          body: JSON.stringify({ peerId }),
+          signal: controller.signal,
         });
+
+        if (controller.signal.aborted) return;
 
         if (response.status === 404) {
           setError("This huddle doesn't exist or has expired.");
@@ -74,17 +90,19 @@ function useSessionInfo(code: string) {
 
         const data = (await response.json()) as SessionInfo;
         sessionStorage.setItem(`huddle:${code}`, JSON.stringify(data));
-        setSession({
-          peerId: data.peerId as PeerId,
-        });
+        setSession({ peerId: data.peerId as PeerId });
       } catch {
+        if (controller.signal.aborted) return;
         setError("Failed to join this huddle. Please try again.");
       }
 
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
 
     init();
+    return () => controller.abort();
   }, [code]);
 
   return { session, isLoading, error };

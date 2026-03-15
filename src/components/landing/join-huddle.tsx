@@ -28,15 +28,24 @@ export function JoinHuddle() {
     setError(null);
 
     try {
+      let storedPeerId: string | null = null;
       const stored = sessionStorage.getItem(`huddle:${trimmed}`);
-      const storedPeerId = stored
-        ? ((JSON.parse(stored) as { peerId?: string }).peerId ?? null)
-        : null;
+      if (stored) {
+        try {
+          storedPeerId =
+            (JSON.parse(stored) as { peerId?: string }).peerId ?? null;
+        } catch {
+          // Corrupted storage — generate fresh id
+        }
+      }
+
+      const peerId = storedPeerId ?? crypto.randomUUID();
+      sessionStorage.setItem(`huddle:${trimmed}`, JSON.stringify({ peerId }));
 
       const response = await fetch(`/api/huddles/${trimmed}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(storedPeerId ? { peerId: storedPeerId } : {}),
+        body: JSON.stringify({ peerId }),
       });
 
       if (response.status === 404) {
