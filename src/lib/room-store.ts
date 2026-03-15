@@ -10,6 +10,7 @@
 import {
   MAX_PEERS_PER_HUDDLE,
   PEER_DISCONNECT_GRACE_MS,
+  PEER_JOIN_TIMEOUT_MS,
   PEER_SESSION_TTL_MS,
   ROOM_CLEANUP_INTERVAL_MS,
   ROOM_TTL_MS,
@@ -200,7 +201,7 @@ export function joinRoom(
     role,
     connectedAt: Date.now(),
     sseController: null,
-    disconnectDeadlineAt: null,
+    disconnectDeadlineAt: Date.now() + PEER_JOIN_TIMEOUT_MS,
     sessionExpiresAt: null,
   };
 

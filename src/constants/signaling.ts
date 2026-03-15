@@ -43,3 +43,6 @@ export const PEER_DISCONNECT_GRACE_MS = 20_000;
 
 /** How long a peer id remains reusable after disconnect/leave */
 export const PEER_SESSION_TTL_MS = 30 * 60 * 1_000; // 30 minutes
+
+/** Time a newly joined peer has to connect SSE before their slot is reclaimed */
+export const PEER_JOIN_TIMEOUT_MS = 30_000; // 30 seconds

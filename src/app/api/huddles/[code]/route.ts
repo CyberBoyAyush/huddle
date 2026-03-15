@@ -11,6 +11,12 @@ import type { HuddleCode, PeerId } from "@/types";
 
 type RouteParams = { params: Promise<{ code: string }> };
 
+function isValidPeerId(value: string): value is PeerId {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   const { code } = await params;
 
@@ -45,6 +51,13 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
   try {
     const body = (await _request.json()) as { peerId?: string };
     if (typeof body.peerId === "string" && body.peerId.length > 0) {
+      if (!isValidPeerId(body.peerId)) {
+        return NextResponse.json(
+          { error: "Invalid peer id format" },
+          { status: 400 },
+        );
+      }
+
       peerId = body.peerId as PeerId;
     }
   } catch {
